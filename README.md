@@ -24,7 +24,7 @@ Other Minecraft versions and loaders are not currently supported unless explicit
 ## Commands
 
 ```text
-/hh here
+/hh zoneinfo
 ```
 
 Shows the current anchor, distance, area level and base multiplier at your position.

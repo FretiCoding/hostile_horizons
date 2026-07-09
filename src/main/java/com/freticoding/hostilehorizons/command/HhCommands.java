@@ -21,11 +21,11 @@ public final class HhCommands {
     public static void register() {
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> dispatcher.register(
                 Commands.literal("hh")
-                        .then(Commands.literal("here").executes(HhCommands::executeHere))
+                        .then(Commands.literal("zoneinfo").executes(HhCommands::executeZoneInfo))
         ));
     }
 
-    private static int executeHere(CommandContext<CommandSourceStack> context) {
+    private static int executeZoneInfo(CommandContext<CommandSourceStack> context) {
         Vec3 pos = context.getSource().getPosition();
         HhConfig config = HhConfigManager.get();
         ZoneScalingContext scaling = ZoneLevelCalculator.calculate(context.getSource().getLevel(), pos.x, pos.z, config);

@@ -5,7 +5,7 @@
 ### Added
 
 - Distance based mob level calculation from world spawn or fixed anchor.
-- `/hh here` command.
+- `/hh zoneinfo` command.
 - Mob labels with level suffix.
 - Threat-coloured label suffixes.
 - Focused-target vanilla-style heart display under mob nameplates.
