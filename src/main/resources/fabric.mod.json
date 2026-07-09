@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "id": "hostile_horizons",
+  "version": "${version}",
+  "name": "Hostile Horizons",
+  "description": "Scales and labels mobs based on distance from an anchor point.",
+  "authors": [
+    "freticoding"
+  ],
+  "contact": {
+    "homepage": "https://github.com/freticodingCoding/hostile_horizons",
+    "sources": "https://github.com/freticodingCoding/hostile_horizons",
+    "issues": "https://github.com/freticodingCoding/hostile_horizons/issues"
+  },
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.freticoding.hostilehorizons.HostileHorizonsMod"
+    ],
+    "client": [
+      "com.freticoding.hostilehorizons.client.HostileHorizonsClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.19.3",
+    "minecraft": "26.1.2",
+    "fabric-api": "*",
+    "java": ">=25"
+  },
+  "mixins": [
+    "hostile_horizons.client.mixins.json"
+  ]
+}
