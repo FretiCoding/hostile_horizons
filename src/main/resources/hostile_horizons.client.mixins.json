@@ -3,8 +3,7 @@
     "package": "com.freticoding.hostilehorizons.mixin.client",
     "compatibilityLevel": "JAVA_25",
     "client": [
-        "NameTagFeatureRendererMixin",
-        "NameTagFeatureRendererStorageAccessor"
+        "NameTagFeatureRendererMixin"
     ],
     "injectors": {
         "defaultRequire": 1

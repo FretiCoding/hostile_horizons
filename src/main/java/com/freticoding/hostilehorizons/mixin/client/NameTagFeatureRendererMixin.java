@@ -3,10 +3,9 @@ package com.freticoding.hostilehorizons.mixin.client;
 import com.freticoding.hostilehorizons.client.label.TargetMobState;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.SubmitNodeCollection;
-import net.minecraft.client.renderer.SubmitNodeStorage;
+import net.minecraft.client.renderer.feature.FeatureFrameContext;
 import net.minecraft.client.renderer.feature.NameTagFeatureRenderer;
+import net.minecraft.client.renderer.feature.RenderTypeFeatureRenderer;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -22,7 +21,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import java.util.List;
 
 @Mixin(NameTagFeatureRenderer.class)
-public abstract class NameTagFeatureRendererMixin {
+public abstract class NameTagFeatureRendererMixin extends RenderTypeFeatureRenderer<NameTagFeatureRenderer.Submit> {
 
     private static final Identifier HEART_CONTAINER_TEXTURE
             = Identifier.withDefaultNamespace("textures/gui/sprites/hud/heart/container.png");
@@ -39,81 +38,91 @@ public abstract class NameTagFeatureRendererMixin {
     private static final float HEART_Z_OFFSET = -0.01F;
     private static final int WHITE_ARGB = 0xFFFFFFFF;
 
-    @Inject(method = "renderTranslucent", at = @At("TAIL"))
-    private void hostile_horizons$renderTargetHearts(
-            SubmitNodeCollection submitNodeCollection,
-            MultiBufferSource.BufferSource bufferSource,
-            Font font,
+    @Inject(
+            method = "buildGroup",
+            at = @At("TAIL")
+    )
+    private void regional_mob_scaling$buildTargetHeartGroup(
+            FeatureFrameContext context,
+            List<NameTagFeatureRenderer.Submit> submits,
             CallbackInfo ci
     ) {
         LivingEntity target = TargetMobState.getCurrentTarget();
 
-        if (target == null || !target.isAlive() || target.getCustomName() == null) {
+        if (target == null || !target.isAlive()) {
             return;
         }
 
-        Object storage = submitNodeCollection.getNameTagSubmits();
+        Component targetLabel = target.getCustomName();
 
-        if (storage instanceof NameTagFeatureRendererStorageAccessor accessor) {
-            renderMatchingNameTagHearts(
-                    accessor.hostile_horizons$getNameTagSubmitsNormal(),
-                    target,
-                    target.getCustomName(),
-                    bufferSource,
-                    font
-            );
+        if (targetLabel == null) {
+            return;
         }
+
+        renderMatchingNameTagHearts(
+                context.font(),
+                submits,
+                target,
+                targetLabel
+        );
     }
 
-    private static void renderMatchingNameTagHearts(
-            List<SubmitNodeStorage.NameTagSubmit> submits,
+    private void renderMatchingNameTagHearts(
+            Font font,
+            List<NameTagFeatureRenderer.Submit> submits,
             LivingEntity target,
-            Component targetLabel,
-            MultiBufferSource.BufferSource bufferSource,
-            Font font
+            Component targetLabel
     ) {
         String targetLabelText = targetLabel.getString();
 
-        for (SubmitNodeStorage.NameTagSubmit submit : submits) {
-            if (submit.text().getString().equals(targetLabelText)) {
-                renderHeartsForSubmit(submit, target, bufferSource, font);
-                return;
+        for (NameTagFeatureRenderer.Submit submit : submits) {
+            if (!submit.text().getString().equals(targetLabelText)) {
+                continue;
             }
+
+            renderHeartsForSubmit(font, submit, target);
+            return;
         }
     }
 
-    private static void renderHeartsForSubmit(
-            SubmitNodeStorage.NameTagSubmit submit,
-            LivingEntity target,
-            MultiBufferSource.BufferSource bufferSource,
-            Font font
+    private void renderHeartsForSubmit(
+            Font font,
+            NameTagFeatureRenderer.Submit submit,
+            LivingEntity target
     ) {
         int currentHalfHearts = Math.max(0, (int) Math.ceil(target.getHealth()));
         int maxHalfHearts = Math.max(1, (int) Math.ceil(target.getMaxHealth()));
-        int maxHearts = Math.min((int) Math.ceil(maxHalfHearts / 2.0D), MAX_RENDERED_HEARTS);
 
-        Matrix4fc pose = submit.pose();
+        int actualMaxHearts = (int) Math.ceil(maxHalfHearts / 2.0D);
+        int renderedMaxHearts = Math.min(actualMaxHearts, MAX_RENDERED_HEARTS);
+
         int textWidth = font.width(submit.text());
+        Matrix4fc pose = submit.pose();
 
-        for (int heartIndex = 0; heartIndex < maxHearts; heartIndex++) {
+        for (int heartIndex = 0; heartIndex < renderedMaxHearts; heartIndex++) {
             int row = heartIndex / MAX_HEARTS_PER_ROW;
             int column = heartIndex % MAX_HEARTS_PER_ROW;
-            int heartsInRow = Math.min(maxHearts - (row * MAX_HEARTS_PER_ROW), MAX_HEARTS_PER_ROW);
-            int rowWidth = heartsInRow * HEART_SPACING + 1;
 
-            float x = submit.x() + ((textWidth - rowWidth) / 2.0F) + (column * HEART_SPACING);
-            float y = submit.y() + HEART_ROW_OFFSET_Y + (row * HEART_SIZE);
+            int heartsInThisRow = Math.min(
+                    renderedMaxHearts - (row * MAX_HEARTS_PER_ROW),
+                    MAX_HEARTS_PER_ROW
+            );
 
-            drawHeart(bufferSource, pose, HEART_CONTAINER_TEXTURE, x, y, submit.lightCoords());
-            drawFilledHeart(bufferSource, pose, currentHalfHearts, heartIndex, x, y, submit.lightCoords());
+            int rowWidth = heartsInThisRow * HEART_SPACING + 1;
+
+            float rowStartX = submit.x() + ((textWidth - rowWidth) / 2.0F);
+            float x = rowStartX + column * HEART_SPACING;
+            float y = submit.y() + HEART_ROW_OFFSET_Y + row * HEART_SIZE;
+
+            drawHeart(HEART_CONTAINER_TEXTURE, pose, x, y, submit.lightCoords());
+            drawFilledHeart(heartIndex, currentHalfHearts, pose, x, y, submit.lightCoords());
         }
     }
 
-    private static void drawFilledHeart(
-            MultiBufferSource.BufferSource bufferSource,
-            Matrix4fc pose,
-            int currentHalfHearts,
+    private void drawFilledHeart(
             int heartIndex,
+            int currentHalfHearts,
+            Matrix4fc pose,
             float x,
             float y,
             int lightCoords
@@ -122,28 +131,30 @@ public abstract class NameTagFeatureRendererMixin {
         int secondHalf = heartIndex * 2 + 2;
 
         if (currentHalfHearts >= secondHalf) {
-            drawHeart(bufferSource, pose, HEART_FULL_TEXTURE, x, y, lightCoords);
+            drawHeart(HEART_FULL_TEXTURE, pose, x, y, lightCoords);
         } else if (currentHalfHearts >= firstHalf) {
-            drawHeart(bufferSource, pose, HEART_HALF_TEXTURE, x, y, lightCoords);
+            drawHeart(HEART_HALF_TEXTURE, pose, x, y, lightCoords);
         }
     }
 
-    private static void drawHeart(
-            MultiBufferSource.BufferSource bufferSource,
-            Matrix4fc pose,
+    private void drawHeart(
             Identifier texture,
+            Matrix4fc pose,
             float x,
             float y,
             int lightCoords
     ) {
-        VertexConsumer vertexConsumer = bufferSource.getBuffer(getHeartRenderType(texture));
+        VertexConsumer vertexConsumer = getVertexBuilder(getHeartRenderType(texture));
+
+        float x1 = x;
+        float y1 = y;
         float x2 = x + HEART_SIZE;
         float y2 = y + HEART_SIZE;
 
-        addHeartVertex(vertexConsumer, pose, x, y2, 0.0F, 1.0F, lightCoords);
+        addHeartVertex(vertexConsumer, pose, x1, y2, 0.0F, 1.0F, lightCoords);
         addHeartVertex(vertexConsumer, pose, x2, y2, 1.0F, 1.0F, lightCoords);
-        addHeartVertex(vertexConsumer, pose, x2, y, 1.0F, 0.0F, lightCoords);
-        addHeartVertex(vertexConsumer, pose, x, y, 0.0F, 0.0F, lightCoords);
+        addHeartVertex(vertexConsumer, pose, x2, y1, 1.0F, 0.0F, lightCoords);
+        addHeartVertex(vertexConsumer, pose, x1, y1, 0.0F, 0.0F, lightCoords);
     }
 
     private static void addHeartVertex(
