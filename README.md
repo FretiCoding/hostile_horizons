@@ -1,10 +1,10 @@
 # Hostile Ho
 
-Hostile Horizons is a Fabric mod for Minecraft 26.1.2 that makes mobs scale by distance from a configured anchor point. Mobs gain distance based levels, health and damage scaling, visible focused-target labels, vanilla-style heart indicators, and configurable weapon/armour equipment scaling.
+Hostile Horizons is a Fabric mod for Minecraft 26.2 that makes mobs scale by distance from a configured anchor point. Mobs gain distance based levels, health and damage scaling, visible focused-target labels, vanilla-style heart indicators, and configurable weapon/armour equipment scaling.
 
 ## Supported version
 
-- Minecraft: `26.1.2`
+- Minecraft: `26.2`
 - Loader: Fabric
 - Java: 25+
 
@@ -17,6 +17,7 @@ Other Minecraft versions and loaders are not currently supported unless explicit
 - Health scaling.
 - Damage scaling.
 - Focused mob label: `<Mob Name> Lvl <level>`.
+- Threat-coloured level suffixes.
 - Nameplate heart sprites for the focused mob.
 - Equipment scaling for hostile mobs using weighted configurable tiers.
 - Low durability and low drop chance equipment by default.
@@ -24,7 +25,7 @@ Other Minecraft versions and loaders are not currently supported unless explicit
 ## Commands
 
 ```text
-/hh here
+/hh zoneinfo
 ```
 
 Shows the current anchor, distance, area level and base multiplier at your position.
@@ -74,6 +75,46 @@ Delete the file and restart the game to regenerate defaults.
         "minDurabilityPercent": 0.1,
         "maxDurabilityPercent": 0.45,
         "dropChance": 0.05
+       },
+      {
+        "material": "gold",
+        "minLevel": 5,
+        "weight": 25,
+        "minDurabilityPercent": 0.05,
+        "maxDurabilityPercent": 0.3,
+        "dropChance": 0.035
+      },
+      {
+        "material": "chainmail",
+        "minLevel": 7,
+        "weight": 25,
+        "minDurabilityPercent": 0.08,
+        "maxDurabilityPercent": 0.35,
+        "dropChance": 0.025
+      },
+      {
+        "material": "iron",
+        "minLevel": 10,
+        "weight": 35,
+        "minDurabilityPercent": 0.05,
+        "maxDurabilityPercent": 0.3,
+        "dropChance": 0.015
+      },
+      {
+        "material": "diamond",
+        "minLevel": 18,
+        "weight": 12,
+        "minDurabilityPercent": 0.03,
+        "maxDurabilityPercent": 0.2,
+        "dropChance": 0.0025
+      },
+      {
+        "material": "netherite",
+        "minLevel": 30,
+        "weight": 3,
+        "minDurabilityPercent": 0.01,
+        "maxDurabilityPercent": 0.12,
+        "dropChance": 0.0
       }
     ]
   }
@@ -112,12 +153,18 @@ Equipment tiers are selected by level-gated weighted random selection.
 - `minDurabilityPercent` / `maxDurabilityPercent`: durability range for generated equipment.
 - `dropChance`: drop chance for generated equipment.
 
+## Version notes
+
+The 26.2 branch uses Minecraft's newer feature-rendering path for nameplate hearts. The 26.1.2 branch used the older name-tag submission/rendering path and should not be mixed with this branch.
+
+
 ## Known limitations
 
-- Fabric 26.1.2 only.
-- Nameplate hearts use a client mixin against the 26.1.2 name tag renderer, so renderer changes in later Minecraft versions may need a porting pass.
-- Equipment scaling currently avoids enchantments by design.
+ Fabric 26.2 only on this branch.
+- Nameplate hearts use a client mixin against the Minecraft 26.2 name tag feature renderer, so future renderer changes may need another porting pass.
+- Equipment scaling intentionally does not add enchantments.
 - Passive mobs are labelled but do not receive equipment scaling.
+- Threat categories are mostly class/interface based; dynamic angry-neutral recolouring is not currently advertised as a supported feature.
 
 ## Development status
 

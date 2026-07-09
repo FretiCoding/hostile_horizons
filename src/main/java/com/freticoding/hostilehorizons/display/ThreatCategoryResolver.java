@@ -1,7 +1,7 @@
 package com.freticoding.hostilehorizons.display;
 
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.NeutralMob;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.boss.wither.WitherBoss;
@@ -17,8 +17,11 @@ public final class ThreatCategoryResolver {
         if (entity instanceof EnderDragon || entity instanceof WitherBoss || entity instanceof Warden) {
             return DisplayThreatCategory.BOSS;
         }
+        if (entity instanceof Mob mob) {
+            return DisplayThreatCategory.HOSTILE;
+        }
 
-        if (entity instanceof NeutralMob || entity.getType() == EntityType.SPIDER) {
+        if (entity instanceof NeutralMob) {
             return DisplayThreatCategory.NEUTRAL;
         }
 
